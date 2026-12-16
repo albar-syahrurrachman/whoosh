@@ -40,6 +40,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('customer-register', function (Request $request): Limit {
             return Limit::perMinute(3)->by($request->ip() ?? 'unknown');
         });
+
+        RateLimiter::for('stations-list', function (Request $request): Limit {
+            return Limit::perMinute(60)->by($request->ip() ?? 'unknown');
+        });
+
+        RateLimiter::for('schedule-search', function (Request $request): Limit {
+            return Limit::perMinute(30)->by($request->ip() ?? 'unknown');
+        });
     }
 
     private function loginRateLimitKey(Request $request): string

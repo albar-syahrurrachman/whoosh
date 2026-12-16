@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ScheduleSearchController;
+use App\Http\Controllers\StationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,6 +20,12 @@ Route::post('/login', [AuthController::class, 'login'])
 
 Route::post('/admin/login', [AdminAuthController::class, 'login'])
     ->middleware('throttle:admin-login');
+
+Route::get('/stations', [StationController::class, 'index'])
+    ->middleware('throttle:stations-list');
+
+Route::get('/schedules/search', ScheduleSearchController::class)
+    ->middleware('throttle:schedule-search');
 
 /*
 |--------------------------------------------------------------------------
