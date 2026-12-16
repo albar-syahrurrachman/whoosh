@@ -15,14 +15,12 @@ class AuthController extends Controller
      */
     public function register(Request $request): JsonResponse
     {
-        // Normalize email before validation.
-        $request->merge([
-            'email' => strtolower(trim((string) $request->input('email'))),
-        ]);
+        $this->normalizeEmail($request);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => [
+                'bail',
                 'required',
                 'string',
                 'email',
@@ -32,7 +30,7 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $user = new User();
+        $user = new User;
         $user->name = $validated['name'];
         $user->email = $validated['email'];
         $user->password = $validated['password'];
@@ -63,22 +61,19 @@ class AuthController extends Controller
      */
     public function login(Request $request): JsonResponse
     {
-        // Normalize email consistently.
-        $request->merge([
-            'email' => strtolower(trim((string) $request->input('email'))),
-        ]);
+        $this->normalizeEmail($request);
 
         $validated = $request->validate([
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'email' => ['bail', 'required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string'],
         ]);
 
         $user = User::where('email', $validated['email'])->first();
 
         if (
-            !$user ||
-            !Hash::check($validated['password'], $user->password) ||
-            !$user->isCustomer()
+            ! $user ||
+            ! Hash::check($validated['password'], $user->password) ||
+            ! $user->isCustomer()
         ) {
             throw ValidationException::withMessages([
                 'email' => ['Email atau password tidak valid.'],
@@ -138,5 +133,14 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Logout berhasil.',
         ]);
+    }
+
+    private function normalizeEmail(Request $request): void
+    {
+        $email = $request->input('email');
+
+        if (is_string($email)) {
+            $request->merge(['email' => strtolower(trim($email))]);
+        }
     }
 }

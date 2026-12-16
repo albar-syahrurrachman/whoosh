@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -10,10 +11,13 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::post('/register', [AuthController::class, 'register'])
-    ->middleware('throttle:3,1');
+    ->middleware('throttle:customer-register');
 
 Route::post('/login', [AuthController::class, 'login'])
-    ->middleware('throttle:5,1');
+    ->middleware('throttle:customer-login');
+
+Route::post('/admin/login', [AdminAuthController::class, 'login'])
+    ->middleware('throttle:admin-login');
 
 /*
 |--------------------------------------------------------------------------
@@ -30,3 +34,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
 });
+
+Route::prefix('admin')
+    ->middleware(['auth:sanctum', 'role:admin,super_admin'])
+    ->group(function () {
+        Route::get('/profile', [AdminAuthController::class, 'profile']);
+        Route::post('/logout', [AdminAuthController::class, 'logout']);
+    });
