@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\SetApiLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands()
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prependToGroup('api', SetApiLocale::class);
+
         $middleware->trustProxies(
             at: '*',
             headers: Request::HEADER_X_FORWARDED_FOR |
@@ -30,4 +35,30 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
+            $status = $response->getStatusCode();
+
+            if (! $request->is('api/*') || $status < 400) {
+                return $response;
+            }
+
+            $message = match ($status) {
+                401 => 'Autentikasi diperlukan.',
+                403 => 'Anda tidak memiliki izin untuk melakukan tindakan ini.',
+                404 => 'Resource tidak ditemukan.',
+                409 => 'Permintaan tidak dapat diproses karena terjadi konflik.',
+                422 => 'Data yang dikirim tidak valid.',
+                429 => 'Terlalu banyak permintaan. Silakan coba kembali nanti.',
+                default => $status >= 500
+                    ? 'Terjadi kesalahan pada server.'
+                    : 'Permintaan tidak dapat diproses.',
+            };
+
+            return response()->json([
+                'success' => false,
+                'message' => $message,
+                'errors' => $exception instanceof ValidationException ? $exception->errors() : [],
+            ], $status);
+        });
     })->create();

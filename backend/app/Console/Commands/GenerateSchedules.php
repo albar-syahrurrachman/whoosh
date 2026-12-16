@@ -26,13 +26,24 @@ class GenerateSchedules extends Command
             return self::FAILURE;
         }
 
-        $generated = DB::transaction(function () use ($days): bool {
+        $generationError = DB::transaction(function () use ($days): ?string {
             $stationCodes = ['HLM', 'KAW', 'PDL', 'TGL'];
-            $stations = Station::query()
+            $stationRows = Station::query()
                 ->whereIn('code', $stationCodes)
-                ->where('is_active', true)
-                ->get()
-                ->keyBy('code');
+                ->get();
+            $inactiveStations = $stationRows->where('is_active', false);
+
+            if ($inactiveStations->isNotEmpty()) {
+                return 'Stasiun nonaktif: '.$inactiveStations->pluck('name')->implode(', ').'.';
+            }
+
+            $missingStationCodes = array_diff($stationCodes, $stationRows->pluck('code')->all());
+
+            if ($missingStationCodes !== []) {
+                return 'Stasiun belum tersedia: '.implode(', ', $missingStationCodes).'.';
+            }
+
+            $stations = $stationRows->keyBy('code');
             $trainStarts = [
                 'WHOOSH-001' => ['hour' => 6, 'direction' => 'outbound'],
                 'WHOOSH-002' => ['hour' => 7, 'direction' => 'outbound'],
@@ -47,8 +58,8 @@ class GenerateSchedules extends Command
                 ->lockForUpdate()
                 ->get(['id', 'code']);
 
-            if ($stations->count() !== count($stationCodes) || $trains->count() !== count($trainCodes)) {
-                return false;
+            if ($trains->isEmpty()) {
+                return null;
             }
 
             $now = CarbonImmutable::now('UTC')->format('Y-m-d H:i:s');
@@ -166,11 +177,11 @@ class GenerateSchedules extends Command
                 }
             }
 
-            return true;
+            return null;
         });
 
-        if (! $generated) {
-            $this->error('Jalankan seeder data master sebelum membuat jadwal.');
+        if ($generationError !== null) {
+            $this->error($generationError);
 
             return self::FAILURE;
         }

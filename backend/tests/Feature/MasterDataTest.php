@@ -295,7 +295,11 @@ class MasterDataTest extends TestCase
             $this->getJson('/api/stations')->assertOk();
         }
 
-        $this->getJson('/api/stations')->assertTooManyRequests();
+        $this->getJson('/api/stations')
+            ->assertTooManyRequests()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Terlalu banyak permintaan. Silakan coba kembali nanti.')
+            ->assertJsonStructure(['success', 'message', 'errors']);
     }
 
     public function test_schedule_search_is_rate_limited_per_ip(): void
@@ -306,6 +310,7 @@ class MasterDataTest extends TestCase
         }
 
         $this->getJson('/api/schedules/search?origin=HLM&destination=TGL&date=2030-01-01')
-            ->assertTooManyRequests();
+            ->assertTooManyRequests()
+            ->assertJsonStructure(['success', 'message', 'errors']);
     }
 }
