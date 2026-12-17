@@ -3,13 +3,16 @@
 use App\Http\Controllers\Admin\AdminFareController;
 use App\Http\Controllers\Admin\AdminScheduleController;
 use App\Http\Controllers\Admin\AdminStationController;
+use App\Http\Controllers\Admin\AdminTicketController;
 use App\Http\Controllers\Admin\AdminTrainController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ScheduleSearchController;
 use App\Http\Controllers\ScheduleSeatController;
 use App\Http\Controllers\StationController;
+use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -59,6 +62,12 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('throttle:booking-read');
         Route::post('/bookings/{code}/cancel', [BookingController::class, 'cancel'])
             ->middleware('throttle:booking-write');
+        Route::post('/bookings/{code}/pay', [PaymentController::class, 'pay'])
+            ->middleware('throttle:booking-write');
+        Route::post('/bookings/{code}/payment/simulate', [PaymentController::class, 'simulate'])
+            ->middleware('throttle:booking-write');
+        Route::get('/bookings/{code}/tickets', [TicketController::class, 'index'])
+            ->middleware('throttle:booking-read');
     });
 
 });
@@ -84,4 +93,5 @@ Route::prefix('admin')
         Route::get('/schedules', [AdminScheduleController::class, 'index']);
         Route::get('/schedules/{schedule}', [AdminScheduleController::class, 'show']);
         Route::patch('/schedules/{schedule}/status', [AdminScheduleController::class, 'setStatus']);
+        Route::post('/tickets/verify', [AdminTicketController::class, 'verify']);
     });

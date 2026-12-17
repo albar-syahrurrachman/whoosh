@@ -56,17 +56,7 @@ class BookingAvailability
         $schedule->loadMissing('train', 'stops.station');
         $segment = $this->resolveSegment($schedule, $originCode, $destinationCode);
 
-        if (
-            $schedule->status !== 'scheduled'
-            || ! $schedule->train->is_active
-            || ! $segment['origin']->station->is_active
-            || ! $segment['destination']->station->is_active
-        ) {
-            throw new ApiConflictException(
-                'schedule_unavailable',
-                'Jadwal, rangkaian, atau stasiun tidak tersedia.',
-            );
-        }
+        $this->ensureScheduleActive($schedule, $segment);
 
         $departureAt = CarbonImmutable::parse($segment['origin']->departure_at, 'UTC');
 
@@ -78,6 +68,26 @@ class BookingAvailability
         }
 
         return $segment;
+    }
+
+    /**
+     * @param  array{origin: ScheduleStop, destination: ScheduleStop}  $segment
+     */
+    public function ensureScheduleActive(
+        Schedule $schedule,
+        array $segment,
+    ): void {
+        if (
+            $schedule->status !== 'scheduled'
+            || ! $schedule->train->is_active
+            || ! $segment['origin']->station->is_active
+            || ! $segment['destination']->station->is_active
+        ) {
+            throw new ApiConflictException(
+                'schedule_unavailable',
+                'Jadwal, rangkaian, atau stasiun tidak tersedia.',
+            );
+        }
     }
 
     /**
