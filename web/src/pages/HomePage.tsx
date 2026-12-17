@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../auth/useAuth'
 import { RouteLine } from '../components/RouteLine'
 import { StatusMessage } from '../components/StatusMessage'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useSlowRequest } from '../hooks/useSlowRequest'
-import { apiFetch, ApiError } from '../lib/api'
+import { apiFetch, ApiError, validationMessages } from '../lib/api'
 import {
   classLabel,
   formatCurrency,
@@ -31,6 +32,8 @@ function maxDateString(): string {
 }
 
 export function HomePage() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
   const [urlSearchParams, setUrlSearchParams] = useSearchParams()
   const urlOrigin = urlSearchParams.get('origin') || ''
   const urlDestination = urlSearchParams.get('destination') || ''
@@ -119,6 +122,37 @@ export function HomePage() {
   const swapDirection = () => {
     setOrigin(destination)
     setDestination(origin)
+  }
+
+  const chooseFare = (
+    schedule: ScheduleResult,
+    fareClass: ScheduleResult['fares'][number]['class'],
+    fare: number,
+  ) => {
+    const selection = {
+      schedule_id: schedule.schedule_id,
+      origin: activeSearch?.origin || schedule.origin.code,
+      destination: activeSearch?.destination || schedule.destination.code,
+      class: fareClass,
+      fare,
+      trip_code: schedule.trip_code,
+      train_name: schedule.train.name,
+      departure_at: schedule.departure_at,
+      arrival_at: schedule.arrival_at,
+    }
+    const destinationPath = `/kursi/${schedule.schedule_id}`
+
+    if (!user) {
+      navigate('/masuk', {
+        state: {
+          from: destinationPath,
+          selection,
+        },
+      })
+      return
+    }
+
+    navigate(destinationPath, { state: { selection } })
   }
 
   const error = schedulesQuery.error instanceof ApiError
@@ -227,8 +261,8 @@ export function HomePage() {
       {error && (
         <StatusMessage title={error.status === 429 ? 'Terlalu banyak permintaan.' : 'Jadwal tidak dapat dicari.'} tone="error">
           <p>{error.message}</p>
-          {Object.entries(validationErrors).map(([field, messages]) => (
-            <p key={field}>{messages.join(' ')}</p>
+          {validationMessages(validationErrors).map((message, index) => (
+            <p key={`${message}-${index}`}>{message}</p>
           ))}
         </StatusMessage>
       )}
@@ -276,9 +310,16 @@ export function HomePage() {
                 </div>
                 <div className="mt-4 grid gap-2 border-t border-[#C9CFD6] pt-3">
                   {schedule.fares.map((fare) => (
-                    <div key={fare.class} className="flex items-center gap-4">
+                    <div key={fare.class} className="flex items-center gap-3">
                       <span className="text-sm font-bold">{classLabel(fare.class)}</span>
                       <span className="ml-auto whitespace-nowrap font-extrabold">{formatCurrency(fare.price)}</span>
+                      <button
+                        type="button"
+                        onClick={() => chooseFare(schedule, fare.class, fare.price)}
+                        className="rounded-lg border border-[#C8102E] px-3 py-2 text-sm font-bold text-[#C8102E] hover:bg-[#FFF4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8102E]"
+                      >
+                        Pilih
+                      </button>
                     </div>
                   ))}
                 </div>

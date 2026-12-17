@@ -12,6 +12,18 @@ export class ApiError extends Error {
     this.status = status
     this.errors = errors
   }
+
+  get code(): string | null {
+    const code = this.errors.code
+
+    return typeof code === 'string' ? code : null
+  }
+}
+
+export function validationMessages(errors: ApiErrors): string[] {
+  return Object.values(errors).flatMap((value) =>
+    Array.isArray(value) ? value : [value],
+  )
 }
 
 export async function apiFetch<T>(

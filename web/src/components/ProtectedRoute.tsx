@@ -11,7 +11,14 @@ export function ProtectedRoute() {
   }
 
   if (!user) {
-    return <Navigate to="/masuk" replace state={{ from: location.pathname + location.search }} />
+    return <Navigate
+      to="/masuk"
+      replace
+      state={{
+        from: location.pathname + location.search,
+        selection: location.state,
+      }}
+    />
   }
 
   return <Outlet />

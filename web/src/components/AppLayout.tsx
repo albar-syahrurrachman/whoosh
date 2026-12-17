@@ -25,6 +25,9 @@ export function AppLayout() {
                 <Link className="rounded-md px-3 py-2 hover:bg-[#F3F5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8102E]" to="/profil">
                   Profil
                 </Link>
+                <Link className="rounded-md px-3 py-2 hover:bg-[#F3F5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8102E]" to="/pesanan">
+                  Pesanan saya
+                </Link>
                 <button
                   type="button"
                   onClick={handleLogout}

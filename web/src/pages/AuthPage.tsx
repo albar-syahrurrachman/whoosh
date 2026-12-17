@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { StatusMessage } from '../components/StatusMessage'
 import { usePageTitle } from '../hooks/usePageTitle'
-import { ApiError } from '../lib/api'
+import { ApiError, validationMessages } from '../lib/api'
 
 interface AuthPageProps {
   mode: 'login' | 'register'
@@ -36,7 +36,10 @@ export function AuthPage({ mode }: AuthPageProps) {
         await login(email, password)
       }
 
-      navigate(state?.from || '/profil', { replace: true })
+      navigate(state?.from || '/profil', {
+        replace: true,
+        state: (location.state as { selection?: unknown } | null)?.selection,
+      })
     } catch (caught) {
       setError(caught instanceof ApiError ? caught : new ApiError('Tidak dapat memproses permintaan.', 0))
     } finally {
@@ -110,8 +113,8 @@ export function AuthPage({ mode }: AuthPageProps) {
           {error && (
             <StatusMessage title={error.status === 429 ? 'Terlalu banyak permintaan.' : 'Permintaan gagal.'} tone="error">
               <p>{error.message}</p>
-              {Object.entries(error.errors).map(([field, messages]) => (
-                <p key={field}>{messages.join(' ')}</p>
+              {validationMessages(error.errors).map((message, index) => (
+                <p key={`${message}-${index}`}>{message}</p>
               ))}
             </StatusMessage>
           )}
