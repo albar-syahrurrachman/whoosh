@@ -101,6 +101,7 @@ class ScheduleSearchController extends Controller
             $arrival = CarbonImmutable::parse($schedule->arrival_at, 'UTC');
 
             return [
+                'schedule_id' => $schedule->schedule_id,
                 'trip_code' => $schedule->trip_code,
                 'train' => [
                     'code' => $schedule->train_code,

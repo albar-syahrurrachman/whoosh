@@ -101,6 +101,9 @@ class MasterDataTest extends TestCase
 
         $this->getJson('/api/schedules/search?origin=HLM&destination=TGL&date=2030-01-01')
             ->assertOk()
+            ->assertJsonPath('data.0.schedule_id', Schedule::query()
+                ->where('trip_code', 'WHOOSH-001-OUT-0600')
+                ->value('id'))
             ->assertJsonPath('data.0.trip_code', 'WHOOSH-001-OUT-0600')
             ->assertJsonPath('data.0.duration_minutes', 60)
             ->assertJsonPath('data.0.departure_at', '2030-01-01T06:00:00+07:00')

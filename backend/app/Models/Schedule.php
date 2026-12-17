@@ -26,4 +26,9 @@ class Schedule extends Model
     {
         return $this->hasMany(ScheduleStop::class)->orderBy('stop_order');
     }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
 }

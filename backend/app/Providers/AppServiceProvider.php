@@ -48,6 +48,18 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('schedule-search', function (Request $request): Limit {
             return Limit::perMinute(30)->by($request->ip() ?? 'unknown');
         });
+
+        RateLimiter::for('schedule-seats', function (Request $request): Limit {
+            return Limit::perMinute(30)->by($request->ip() ?? 'unknown');
+        });
+
+        RateLimiter::for('booking-read', function (Request $request): Limit {
+            return Limit::perMinute(60)->by((string) $request->user()?->getAuthIdentifier());
+        });
+
+        RateLimiter::for('booking-write', function (Request $request): Limit {
+            return Limit::perMinute(10)->by((string) $request->user()?->getAuthIdentifier());
+        });
     }
 
     private function loginRateLimitKey(Request $request): string

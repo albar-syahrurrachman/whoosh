@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\ApiConflictException;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\SetApiLocale;
 use Illuminate\Foundation\Application;
@@ -43,22 +44,28 @@ return Application::configure(basePath: dirname(__DIR__))
                 return $response;
             }
 
-            $message = match ($status) {
-                401 => 'Autentikasi diperlukan.',
-                403 => 'Anda tidak memiliki izin untuk melakukan tindakan ini.',
-                404 => 'Resource tidak ditemukan.',
-                409 => 'Permintaan tidak dapat diproses karena terjadi konflik.',
-                422 => 'Data yang dikirim tidak valid.',
-                429 => 'Terlalu banyak permintaan. Silakan coba kembali nanti.',
-                default => $status >= 500
-                    ? 'Terjadi kesalahan pada server.'
-                    : 'Permintaan tidak dapat diproses.',
-            };
+            $message = $exception instanceof ApiConflictException
+                ? $exception->getMessage()
+                : match ($status) {
+                    401 => 'Autentikasi diperlukan.',
+                    403 => 'Anda tidak memiliki izin untuk melakukan tindakan ini.',
+                    404 => 'Resource tidak ditemukan.',
+                    409 => 'Permintaan tidak dapat diproses karena terjadi konflik.',
+                    422 => 'Data yang dikirim tidak valid.',
+                    429 => 'Terlalu banyak permintaan. Silakan coba kembali nanti.',
+                    default => $status >= 500
+                        ? 'Terjadi kesalahan pada server.'
+                        : 'Permintaan tidak dapat diproses.',
+                };
 
             return response()->json([
                 'success' => false,
                 'message' => $message,
-                'errors' => $exception instanceof ValidationException ? $exception->errors() : [],
+                'errors' => match (true) {
+                    $exception instanceof ValidationException => $exception->errors(),
+                    $exception instanceof ApiConflictException => ['code' => $exception->errorCode],
+                    default => [],
+                },
             ], $status);
         });
     })->create();

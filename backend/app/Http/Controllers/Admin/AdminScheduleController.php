@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListSchedulesRequest;
 use App\Http\Requests\Admin\SetScheduleStatusRequest;
 use App\Http\Resources\ScheduleResource;
+use App\Models\Booking;
 use App\Models\Schedule;
 use App\Support\ApiResponse;
 use Carbon\CarbonImmutable;
@@ -43,21 +44,38 @@ class AdminScheduleController extends Controller
         $schedule = DB::transaction(function () use ($schedule, $targetStatus): Schedule {
             $schedule = Schedule::query()->lockForUpdate()->findOrFail($schedule->id);
 
-            if ($schedule->status === $targetStatus) {
-                return $schedule;
+            if ($schedule->status !== $targetStatus) {
+                $departureAt = $schedule->stops()
+                    ->whereNotNull('departure_at')
+                    ->orderBy('stop_order')
+                    ->value('departure_at');
+
+                if ($departureAt && CarbonImmutable::parse($departureAt, 'UTC')->lessThanOrEqualTo(CarbonImmutable::now('UTC'))) {
+                    abort(409);
+                }
             }
 
-            $departureAt = $schedule->stops()
-                ->whereNotNull('departure_at')
-                ->orderBy('stop_order')
-                ->value('departure_at');
+            if ($targetStatus === 'cancelled') {
+                $scheduleBookings = Booking::query()
+                    ->where('schedule_id', $schedule->id)
+                    ->whereIn('status', [Booking::STATUS_PAID, Booking::STATUS_PENDING_PAYMENT])
+                    ->lockForUpdate()
+                    ->get(['id', 'status']);
 
-            if ($departureAt && CarbonImmutable::parse($departureAt, 'UTC')->lessThanOrEqualTo(CarbonImmutable::now('UTC'))) {
-                abort(409);
+                if ($scheduleBookings->contains('status', Booking::STATUS_PAID)) {
+                    abort(409);
+                }
+
+                Booking::query()
+                    ->where('schedule_id', $schedule->id)
+                    ->where('status', Booking::STATUS_PENDING_PAYMENT)
+                    ->update(['status' => Booking::STATUS_CANCELLED]);
             }
 
-            $schedule->status = $targetStatus;
-            $schedule->save();
+            if ($schedule->status !== $targetStatus) {
+                $schedule->status = $targetStatus;
+                $schedule->save();
+            }
 
             return $schedule;
         });

@@ -6,7 +6,9 @@ use App\Http\Controllers\Admin\AdminStationController;
 use App\Http\Controllers\Admin\AdminTrainController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ScheduleSearchController;
+use App\Http\Controllers\ScheduleSeatController;
 use App\Http\Controllers\StationController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +33,9 @@ Route::get('/stations', [StationController::class, 'index'])
 Route::get('/schedules/search', ScheduleSearchController::class)
     ->middleware('throttle:schedule-search');
 
+Route::get('/schedules/{schedule}/seats', ScheduleSeatController::class)
+    ->middleware('throttle:schedule-seats');
+
 /*
 |--------------------------------------------------------------------------
 | Protected Customer Routes
@@ -44,6 +49,17 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Customer logout
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::middleware('role:customer')->group(function () {
+        Route::get('/bookings', [BookingController::class, 'index'])
+            ->middleware('throttle:booking-read');
+        Route::post('/bookings', [BookingController::class, 'store'])
+            ->middleware('throttle:booking-write');
+        Route::get('/bookings/{code}', [BookingController::class, 'show'])
+            ->middleware('throttle:booking-read');
+        Route::post('/bookings/{code}/cancel', [BookingController::class, 'cancel'])
+            ->middleware('throttle:booking-write');
+    });
 
 });
 
